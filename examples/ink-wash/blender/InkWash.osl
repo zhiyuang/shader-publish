@@ -1,0 +1,126 @@
+// A river in mist. All positions are in bottom-left UV coordinates.
+float fraction(float x) { return x-floor(x); }
+
+float grain_hash(float x, float y) {
+    float a=fraction(x*.1031), b=fraction(y*.1030), c=fraction(x*.0973);
+    float d=a*(b+33.33)+b*(c+33.33)+c*(a+33.33);
+    return fraction(((a+d)+(b+d))*(c+d));
+}
+
+float noise2(float x, float y) {
+    float i=floor(x), j=floor(y);
+    float fx=smoothstep(0.,1.,x-i), fy=smoothstep(0.,1.,y-j);
+    return mix(mix(grain_hash(i,j),grain_hash(i+1,j),fx),
+               mix(grain_hash(i,j+1),grain_hash(i+1,j+1),fx),fy);
+}
+
+float wash(float px, float py) {
+    float x=px, y=py, n=0., w=.53;
+    for (int k=0; k<5; k++) {
+        n += w*noise2(x,y);
+        float nx=1.67*x-1.21*y+13.7;
+        y=1.21*x+1.67*y+13.7;
+        x=nx;
+        w *= .49;
+    }
+    return n;
+}
+
+float peak(float x, float center, float span) {
+    float t=(x-center)/span;
+    return 1./(1.+t*t);
+}
+
+float ridge(float under, float x, float y, float top, float foot,
+            float tone, float seed, float mist, float grain) {
+    float qx=x+seed, qy=y+seed;
+    float relief=wash(qx*21,qy*6)-.5;
+    float d=top-y+.18*relief+.005*grain;
+    if (d < -.025) return under;
+    float edge=smoothstep(-.006,.003,d);
+    float fog=smoothstep(foot-.03,foot+.19,y+.13*mist);
+    float brush=qx-.32*y+.073*relief;
+    float rock=wash(brush*58,qy*12);
+    float fibers=noise2(brush*330,qy*40);
+    float dry=smoothstep(.32,.69,rock+.13*grain+.17*(fibers-.5));
+    float ink=.27+.72*dry+.28*relief+.18*fibers;
+    ink += .31*exp(-abs(d)*94.)+.12*grain;
+    return mix(under,tone*ink*(.055+.945*fog),edge)+.13*tone*exp(-abs(d)*100.);
+}
+
+float stroke(vector p, vector a, vector b, float r, float aa) {
+    vector ab=b-a;
+    float t=clamp(dot(p-a,ab)/dot(ab,ab),0.,1.);
+    return 1.-smoothstep(r-aa,r+aa,length(p-a-ab*t));
+}
+
+float boat(float x, float y, float aa) {
+    vector p=vector(x,y,0);
+    float hull=abs(y-.003-4.*x*x)+.09*abs(x);
+    float ink=1.-smoothstep(.005,.0065,hull);
+    float roof=length(vector((x+.013)*.66,y-.008,0));
+    if (y>.007) ink=max(ink,.86*(1.-smoothstep(.014,.016,roof)));
+    ink=max(ink,stroke(p,vector(.024,.007,0),vector(.030,.031,0),.004,aa));
+    ink=max(ink,stroke(p,vector(.027,.024,0),vector(.041,.018,0),.0016,aa));
+    ink=max(ink,stroke(p,vector(.019,.032,0),vector(.040,.032,0),.0014,aa));
+    ink=max(ink,stroke(p,vector(.03,.032,0),vector(.03,.035,0),.0033,aa));
+    return max(ink,stroke(p,vector(.033,.028,0),vector(.061,-.006,0),.0008,aa));
+}
+
+float bird(float dx, float dy, float size) {
+    float x=abs(dx/size), y=dy/size-.23*(dx/size);
+    return (1.-smoothstep(.035,.14,abs(y-x*(1.2-.91*x))))*(1.-smoothstep(.36,1.,x));
+}
+
+float linearize(float s) {
+    return s<=.04045 ? s/12.92 : pow((s+.055)/1.055,2.4);
+}
+
+shader InkWash(
+    point UV=point(0),
+    float InkDensity=1., float Speed=1., float MistSpeed=1.,
+    float SunX=.733, float SunY=.755, float BoatX=.572, float BoatY=.183,
+    float Seconds=0., float Width=1080., float Height=1080.,
+    output color Result=color(0)
+) {
+    float t=Seconds*Speed;
+    float px=floor(UV[0]*Width)+.5, py=floor(UV[1]*Height)+.5;
+    float s=px/Width, h=py/Height;
+    float grain=grain_hash(px,py)-.5;
+    float paper=wash(s*9.,h*9.)-.5;
+    float mist=wash(s*4-.045*t*MistSpeed,h*17)-.5;
+    float depth=max(0.,.303-h);
+    float ripple=noise2(s*23,h*360+.52*t)-.5;
+    float distortion=ripple*smoothstep(0.,.08,depth);
+    float x=s+.002*grain+.14*distortion;
+    float y=h+.0015*grain+2.*depth+.037*distortion;
+    float top=.56+.19*(wash(x*6.,3.)-.5);
+    float ink=ridge(0.,x,y,top,.395,.23,1.,mist,grain);
+    top=.36+.39*peak(x,.36,.095)+.22*peak(x,.51,.059)+.23*peak(x,.91,.13);
+    ink=ridge(ink,x,y,top,.35,.39,4.,mist,grain);
+    top=.28+.48*peak(x,.19,.115)+.23*peak(x,.08,.053)+.16*peak(x,.32,.045);
+    ink=ridge(ink,x,y,top,.30,.70,7.,mist,grain);
+    top=.22+.32*peak(x,.99,.21)+.10*peak(x,.79,.054);
+    ink=ridge(ink,x,y,top,.264,.65,12.,mist,grain);
+    top=.20+.33*peak(x,-.02,.23)+.091*peak(x,.21,.072);
+    ink=ridge(ink,x,y,top,.21,.91,17.,mist,grain);
+    if (depth>0.) {
+        ink *= (.45+.43*ripple)*exp(-depth*4.);
+        ink += .11*smoothstep(.25,.49,ripple);
+    }
+    float bx=s-(BoatX+.055*sin(.13*t)), by=h-(BoatY+.001*sin(1.8*t));
+    if (abs(bx)<.10 && abs(by)<.06) {
+        ink=max(ink,boat(bx,by,.7/Height));
+        if (by<0.) ink+=.38*boat(bx+.028*ripple,-by,.7/Height)*(.7+ripple);
+        ink+=.23*exp(-abs(by+.005)*450.-abs(bx)*21.);
+    }
+    ink+=.89*bird(s-.543,h-.715,.019);
+    ink+=.76*bird(s-.59,h-.696,.013);
+    ink+=.62*bird(s-.617,h-.667,.010);
+    color sheet=color(.973,.948,.882)+.068*paper+.052*grain;
+    float sun=1.-smoothstep(.064,.067,length(vector(s-SunX,h-SunY,0))+.002*grain);
+    sheet=mix(sheet,color(.81,.235,.135)+.12*paper+.09*grain,sun*.94);
+    color pigment=mix(color(.15,.228,.238),color(.028,.044,.047),smoothstep(.25,.95,ink));
+    color rgb=mix(sheet,pigment,clamp(ink*InkDensity,0.,1.));
+    Result=color(linearize(rgb[0]),linearize(rgb[1]),linearize(rgb[2]));
+}

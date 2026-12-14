@@ -1,0 +1,51 @@
+[
+  {
+    "name": "density",
+    "min": 0.35,
+    "max": 1.6,
+    "step": 0.01,
+    "defaultValue": 1
+  },
+  {
+    "name": "speed",
+    "min": 0,
+    "max": 4,
+    "step": 0.01,
+    "defaultValue": 1
+  },
+  {
+    "name": "mistSpeed",
+    "min": 0,
+    "max": 4,
+    "step": 0.01,
+    "defaultValue": 1
+  },
+  {
+    "name": "sunX",
+    "min": 0,
+    "max": 1,
+    "step": 0.001,
+    "defaultValue": 0.733
+  },
+  {
+    "name": "sunY",
+    "min": 0,
+    "max": 1,
+    "step": 0.001,
+    "defaultValue": 0.755
+  },
+  {
+    "name": "boatX",
+    "min": 0,
+    "max": 1,
+    "step": 0.001,
+    "defaultValue": 0.572
+  },
+  {
+    "name": "boatY",
+    "min": 0.06,
+    "max": 0.26,
+    "step": 0.001,
+    "defaultValue": 0.183
+  }
+]

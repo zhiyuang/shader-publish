@@ -1,0 +1,4 @@
+interface:
+  display_name: "Shader Publish"
+  short_description: "Port shaders to editable creative tools"
+  default_prompt: "Use $shader-publish to turn my GLSL shader into a Framer component."

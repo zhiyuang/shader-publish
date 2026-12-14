@@ -1,0 +1,21 @@
+<Rive version="1" kind="fragment">
+    <ScriptAsset file="main.luau" name="main" id="0:80" codeFileId="0:89"/>
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="1080" height="1080" name="烟江孤舟" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <Fill name="Paper" id="0:82"><SolidColor colorValue="FFF8F2E1" name="Ivory" id="0:83"/></Fill>
+        <LayoutComponent width="1080" height="1080" styleId="0:11" name="River" id="0:10">
+            <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="fill"
+                widthUnitsValue="auto" heightUnitsValue="auto" name="Style" id="0:11"/>
+            <ScriptedLayout scriptAssetId="0:80" name="Ink Wash" id="0:14"/>
+        </LayoutComponent>
+        <StateMachine name="River" id="0:7">
+            <StateMachineLayer name="Current" id="0:8">
+                <AnyState x="200" y="-120" id="0:84"/>
+                <ExitState x="400" y="-120" id="0:85"/>
+                <EntryState id="0:86"><StateTransition stateToId="0:12" id="0:87"/></EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1440" fps="60" loopValue="loop" name="Drift" id="0:6"/>
+    </Artboard>
+</Rive>
